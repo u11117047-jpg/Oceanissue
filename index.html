@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>深海採礦：潛入未知 (V9 內容充實版)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;700&family=Orbitron:wght@400;700;900&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --surface-blue: #0a4e8a; --mid-blue: #02182b; --deep-blue: #000814;
+            --neon-cyan: #00ffea; --neon-blue: #4d9fff; --neon-purple: #bd00ff; --neon-gold: #ffd700;
+            --text-white: #e6f1ff; --glass-bg: rgba(2, 20, 40, 0.9); --alert-red: #ff3333;
+        }
+        body { margin: 0; padding: 0; background: linear-gradient(180deg, var(--surface-blue) 0%, var(--mid-blue) 40%, var(--deep-blue) 100%); color: var(--text-white); font-family: 'Noto Sans TC', sans-serif; overflow: hidden; height: 100vh; width: 100vw; display: flex; justify-content: center; align-items: center; perspective: 1000px; transition: background 2s cubic-bezier(0.25, 1, 0.5, 1); }
+        body.deep-sea { background: linear-gradient(180deg, #05101a 0%, #000000 100%); }
+
+        /* 背景特效 */
+        .waves-container { position: fixed; bottom: 0; left: 0; width: 100%; height: 30vh; z-index: -2; opacity: 0.6; pointer-events: none; transition: 1s;}
+        body.deep-sea .waves-container { opacity: 0.2; transform: translateY(50px); }
+        .wave { position: absolute; bottom: 0; left: 0; width: 200%; height: 100%; background-repeat: repeat-x; background-position: 0 bottom; transform-origin: center bottom; }
+        #wave1 { background-image: url('data:image/svg+xml;utf8,<svg viewBox="0 0 1200 120" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"><path d="M0,0V46.29c47.79,22.2,103.59,32.17,158,28,70.36-5.37,136.33-33.31,206.8-37.5C438.64,32.43,512.34,53.67,583,72.05c69.27,18,138.3,24.88,209.4,13.08,36.15-6,69.85-17.84,104.45-29.34C989.49,25,1113-14.29,1200,52.47V0Z" fill="%2300ffea" opacity="0.4"/></svg>'); animation: waveAni 20s linear infinite; }
+        #wave2 { background-image: url('data:image/svg+xml;utf8,<svg viewBox="0 0 1200 120" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"><path d="M0,0V5.63C149.93,59,314.09,71.32,475.83,42.57c43-7.64,84.23-20.12,127.61-26.46,59-8.63,112.48,12.24,165.56,35.4C827.93,77.22,886,95.24,951.2,90c86.53-7,172.46-45.71,248.8-84.81V0Z" fill="%234d9fff" opacity="0.6"/></svg>'); animation: waveAni 15s linear infinite reverse; height: 80%; opacity: 0.7;}
+        @keyframes waveAni { 100% { transform: translateX(-50%); } }
+        .particles { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; }
+        .particle { position: absolute; border-radius: 50%; opacity: 0; animation: floatUp 15s infinite linear; box-shadow: 0 0 8px currentColor; }
+        @keyframes floatUp { 0% { transform: translateY(100vh) scale(0.5); opacity: 0; } 20% { opacity: 1; } 80% { opacity: 0.8; } 100% { transform: translateY(-10vh) scale(1.5); opacity: 0; } }
+        .bubble-rush { position: fixed; bottom: -10vh; width: 100%; height: 120vh; z-index: 100; pointer-events: none; opacity: 0; transition: 0.5s; background: linear-gradient(to top, rgba(0,255,234,0.1), transparent); }
+        .bubble-rush.active { opacity: 1; }
+        .bubble-rush .p-bubble { position: absolute; background: rgba(255,255,255,0.4); border-radius: 50%; animation: rushUp 1s linear infinite; bottom: -50px; }
+        @keyframes rushUp { 0% { transform: translateY(0); opacity: 0.8; } 100% { transform: translateY(-120vh); opacity: 0; } }
+
+        /* 幻燈片容器 */
+        .slide-container { width: 85%; max-width: 1100px; aspect-ratio: 16/9; position: relative; perspective: 1000px; }
+        .slide { position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 0.8s ease, transform 0.8s ease; transform: translateY(30px) scale(0.95); display: flex; flex-direction: column; justify-content: center; padding: 40px 50px; box-sizing: border-box; background: var(--glass-bg); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 2px solid rgba(0, 255, 234, 0.3); border-radius: 20px; box-shadow: 0 30px 60px rgba(0,0,0,0.5); pointer-events: none; overflow: hidden;}
+        .slide.active { opacity: 1; transform: translateY(0) scale(1); pointer-events: all; z-index: 10; }
+        .slide.surface-out { transform: translateY(-200%) scale(1.5) !important; opacity: 0 !important; transition: all 1.2s cubic-bezier(0.5, 0, 0, 1); }
+        .slide.deep-in { transform: translateY(100px) scale(0.8); opacity: 0; }
+        .slide.deep-in.active { transform: translateY(0) scale(1); opacity: 1; transition: all 1.2s ease 0.3s; }
+        
+        /* 文字樣式 */
+        h1, h2, h3 { font-family: 'Orbitron', sans-serif; color: var(--neon-cyan); text-shadow: 0 0 15px rgba(0, 255, 234, 0.8); }
+        h1 { font-size: 3.5rem; margin-bottom: 10px; } 
+        h2 { font-size: 2.2rem; border-bottom: 2px solid rgba(0, 255, 234, 0.3); padding-bottom: 15px; display: inline-block; margin-bottom: 20px;}
+        ul { list-style: none; padding: 0; } 
+        li { font-size: 1.2rem; margin-bottom: 15px; padding-left: 35px; position: relative; opacity: 0; transform: translateX(-30px); transition: all 0.6s ease; line-height: 1.6;} 
+        li::before { content: "◈"; position: absolute; left: 0; color: var(--neon-blue); top: 2px; text-shadow: 0 0 5px var(--neon-blue);} 
+        .slide.active li { opacity: 1; transform: translateX(0); } .slide.active li:nth-child(1) { transition-delay: 0.2s; } .slide.active li:nth-child(2) { transition-delay: 0.4s; } .slide.active li:nth-child(3) { transition-delay: 0.6s; } .slide.active li:nth-child(4) { transition-delay: 0.8s; }
+        .page-number { position: absolute; bottom: 25px; right: 35px; font-family: 'Orbitron', sans-serif; color: rgba(255,255,255,0.5); }
+        .img-placeholder { width: 100%; height: 100%; min-height: 250px; background-color: rgba(0, 0, 0, 0.3); border: 2px dashed var(--neon-cyan); background-size: contain; background-repeat: no-repeat; background-position: center;}
+        
+        /* 增加細節文字樣式 */
+        .detail-text { font-size: 0.95rem; color: #a8b2d1; margin-top: 5px; line-height: 1.4; padding-left: 35px; }
+
+        /* 特殊頁面樣式 */
+        #slide-map { background-image: radial-gradient(circle at center, rgba(2, 20, 40, 0.9), rgba(0,0,0,0.95)), url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400"><filter id="a"><feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="2" result="a"/><feDisplacementMap in="SourceGraphic" in2="a" scale="20" xChannelSelector="R" yChannelSelector="G"/></filter><rect width="100%" height="100%" fill="%230a192f"/><g filter="url(%23a)" stroke="%231a2e40" stroke-width="1" fill="none"><path d="M0 100 Q 100 50, 200 100 T 400 100 M 0 300 Q 100 250, 200 300 T 400 300 M 100 0 Q 50 100, 100 200 T 100 400 M 300 0 Q 250 100, 300 200 T 300 400"/></g></svg>'); background-size: cover; }
+        .resource-container { display: flex; gap: 40px; justify-content: center; margin-top: 40px; } .resource-circle { width: 120px; height: 120px; border-radius: 50%; background: radial-gradient(circle, #ff6666, #990000); border: 4px solid #ff3333; display: flex; flex-direction: column; justify-content: center; align-items: center; box-shadow: 0 0 20px #ff3333; animation: urgentPulse 1s infinite alternate; } .resource-circle span.symbol { font-size: 2.5rem; font-weight: 900; font-family: 'Orbitron', sans-serif; text-shadow: 0 0 10px black; } .resource-circle span.name { font-size: 1rem; font-weight: bold; } @keyframes urgentPulse { 0% { transform: scale(1); } 100% { transform: scale(1.1); box-shadow: 0 0 50px #ff3333; background: radial-gradient(circle, #ff9999, #cc0000); } }
+        .newspaper-paper { background-color: #0a192f; color: var(--text-white); border: 1px solid #1a2e40; padding: 30px; height: 100%; box-sizing: border-box; display: flex; gap: 30px; position: relative; transform: rotate(-2deg); box-shadow: 0 0 30px rgba(0,0,0,0.5); } .newspaper-paper h2, .newspaper-paper .news-headline, .newspaper-paper .news-dateline { color: var(--neon-cyan); text-shadow: 0 0 10px rgba(0,255,234,0.5); font-family: 'Playfair Display', serif; } .news-header { border-bottom: 3px double var(--neon-blue); margin-bottom: 20px; text-align: center; } .news-brand { font-size: 3rem; font-weight: 900; text-transform: uppercase; letter-spacing: 5px;} .news-headline { font-size: 2.5rem; font-weight: bold; line-height: 1.1; margin-bottom: 15px; text-align: left;} .news-body { font-family: 'Times New Roman', serif; line-height: 1.4; text-align: justify; color: #a8b2d1;} .news-img-placeholder { border: 1px solid var(--neon-blue); }
+        
+        /* P6 Elephant */
+        .elephant-container { position: relative; height: 350px; display: flex; justify-content: center; align-items: flex-end; border-bottom: 2px solid #555; overflow: hidden; } .finger { font-size: 8rem; position: absolute; bottom: 20px; transform: rotate(180deg) rotateX(180deg); filter: grayscale(0.5); } .elephant { font-size: 10rem; position: absolute; top: -350px; transition: top 0.5s cubic-bezier(0.5, 0, 1, 1); z-index: 2;} .slide.active .elephant { top: 70px; } .slide.active .finger { animation: handShake 0.2s 0.5s linear infinite; }
+        .pressure-info { display: flex; justify-content: space-around; margin-top: 10px; width: 100%;}
+        .pressure-box { background: rgba(0,0,0,0.5); padding: 15px; border-radius: 10px; border: 1px solid var(--alert-red); width: 45%; text-align: center; font-size: 0.9rem; color: #ffcccc;}
+
+        /* P7 Sinking */
+        .sinking-container { position: relative; height: 300px; overflow: hidden; border: 2px solid var(--neon-blue); border-radius: 15px; margin-top: 10px;} .sea-water { position: absolute; top:0; width:100%; height: 75%; background: rgba(10, 46, 82, 0.6); z-index: 1;} .sea-mud { position: absolute; bottom:0; width:100%; height: 25%; background: #3b2e22; z-index: 2; box-shadow: inset 0 10px 30px rgba(0,0,0,0.8);} .mining-machine { font-size: 5rem; position: absolute; left: 50%; top: 20%; transform: translateX(-50%); z-index: 3; } .slide.active .mining-machine { animation: sinkLoop 4s infinite ease-in-out; } @keyframes sinkLoop { 0% { top: 20%; transform: translateX(-50%) rotate(0deg); opacity: 1; filter: brightness(1); } 50% { top: 80%; transform: translateX(-50%) rotate(-10deg); opacity: 0; filter: brightness(0.2); } 51% { top: 20%; opacity: 0; } 60% { top: 20%; opacity: 1; transform: translateX(-50%) rotate(0deg); filter: brightness(1); } 100% { top: 20%; } }
+        .mud-info { background: rgba(59, 46, 34, 0.8); padding: 10px; border-radius: 10px; margin-top: 10px; border: 1px solid #8b5e3c; color: #ffdcae; font-size: 0.9rem; text-align: center;}
+
+        /* P8 Riser */
+        .riser-container-v1 { position: relative; height: 100%; display: flex; justify-content: center; overflow: hidden; } .riser-pipe-v1 { width: 40px; height: 100%; background: linear-gradient(90deg, #333, #666, #333); border-left: 2px solid var(--neon-cyan); border-right: 2px solid var(--neon-cyan); position: relative; overflow: hidden;} .pipe-flow-v1 { position: absolute; bottom: 0; width: 100%; height: 20%; background: rgba(0, 255, 234, 0.5); opacity: 0; animation: flowUp 1s linear infinite; } @keyframes flowUp { 0% { bottom: -20%; } 100% { bottom: 100%; } } .rocks-v1 { font-size: 1.5rem; position: absolute; left: 50%; transform: translateX(-50%); opacity: 0; filter: brightness(1.5);} .slide.active .r1 { animation: rockUp 2.5s linear infinite; } .slide.active .r2 { animation: rockUp 2.5s 0.8s linear infinite; } .slide.active .r3 { animation: rockUp 2.5s 1.6s linear infinite; } @keyframes rockUp { 0% { bottom: -10%; opacity: 1; transform: translateX(-50%) rotate(0deg);} 100% { bottom: 110%; opacity: 0; transform: translateX(-50%) rotate(360deg);} }
+        .ship-layout-new { display: flex; flex-direction: column; height: 100%; } .ship-top-new { flex: 1; display: flex; justify-content: center; align-items: center; border-bottom: 2px solid var(--neon-blue); } .ship-icon-new { font-size: 6rem; animation: shipFloat 3s ease-in-out infinite alternate; text-shadow: 0 0 20px var(--neon-blue); } .ship-bottom-new { flex: 2; padding-top: 20px; }
+        .fragile-bg { position: absolute; top:0; left:0; width:100%; height:100%; background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100"><path d="M10,10 L90,90 M10,90 L90,10 M50,0 L50,100 M0,50 L100,50" stroke="rgba(255,51,51,0.1)" stroke-width="1"/></svg>'); opacity: 0.5; z-index: -1;} .broken-heart { position: absolute; bottom: 10%; right: 5%; font-size: 10rem; opacity: 0.2; color: var(--alert-red); filter: drop-shadow(0 0 30px var(--alert-red)); animation: pulseHeart 2s infinite alternate;} @keyframes pulseHeart { from { transform: scale(1); } to { transform: scale(1.1); } }
+        .scale-container-v1 { width: 100%; height: 300px; position: relative; margin-top: 40px; display: flex; justify-content: center;} .scale-structure { position: relative; width: 300px; height: 100%; } .scale-pole { width: 4px; height: 200px; background: var(--text-white); margin: 0 auto; box-shadow: 0 0 10px white; border-radius: 2px;} .scale-beam { width: 100%; height: 4px; background: var(--neon-cyan); position: absolute; top: 30px; left: 0; transform-origin: center; transition: 2s ease-in-out; box-shadow: 0 0 10px var(--neon-cyan);} .slide.active .scale-beam { animation: elegantRock 4s ease-in-out infinite alternate; } @keyframes elegantRock { 0% { transform: rotate(-15deg); } 100% { transform: rotate(15deg); } } .string-left, .string-right { width: 1px; height: 80px; background: rgba(255,255,255,0.5); position: absolute; top: 0; } .string-left { left: 0; } .string-right { right: 0; } .pan { width: 80px; height: 40px; border-bottom: 2px solid var(--neon-cyan); border-radius: 0 0 40px 40px; position: absolute; top: 80px; left: -40px; background: rgba(0,255,234,0.1); display: flex; justify-content: center; align-items: flex-end; font-size: 2rem; padding-bottom: 10px; } .pan-r { left: auto; right: -40px; } .item { animation: counterRotate 4s ease-in-out infinite alternate; transform-origin: top center;} .pan-l .item { animation-name: counterL; } .pan-r .item { animation-name: counterR; } @keyframes counterL { 0% { transform: rotate(15deg) translateY(-10px); } 100% { transform: rotate(-15deg) translateY(10px); } } @keyframes counterR { 0% { transform: rotate(15deg) translateY(10px); } 100% { transform: rotate(-15deg) translateY(-10px); } }
+        @media (max-width: 900px) { .slide-container { width: 95%; height: 85vh; aspect-ratio: unset; } .slide { padding: 25px; overflow-y: auto; justify-content: flex-start; } .resource-container { flex-direction: column; align-items: center; gap: 20px; } .newspaper-paper { flex-direction: column; transform: rotate(0deg); padding: 15px; } .elephant-container { height: 300px; } .finger { font-size: 6rem; } .elephant { font-size: 8rem; } .ship-container-v1 { height: 300px; } .ship-icon-new { font-size: 6rem; } .scale-container-v1 { transform: scale(0.8); } .blink-grid, .sensor-container, .flip-grid { grid-template-columns: 1fr !important; flex-direction: column !important; } .flip-card { height: 200px; } .pressure-info {flex-direction: column; gap: 10px;} .pressure-box {width: 100%;}}
+        .sensor-container { display: flex; gap: 40px; justify-content: center; align-items: center; height: 100%; } .sensor-box { flex: 1; text-align: center; position: relative; padding: 30px; border: 2px solid rgba(255,255,255,0.2); border-radius: 25px; overflow: hidden; background: rgba(0,0,0,0.3); } 
+        .light-beam { position: absolute; top: -50%; left: 0; width: 200%; height: 200%; background: radial-gradient(circle at 0% 50%, rgba(255, 255, 255, 0.9) 0%, transparent 50%); transform: rotate(-45deg) translateX(-100%); opacity: 0; transition: 1.5s ease 0.5s; pointer-events: none; mix-blend-mode: overlay; animation: lightSweep 3s infinite linear; } @keyframes lightSweep { 0% { transform: rotate(-45deg) translateX(-100%); opacity: 0;} 50% { opacity: 1;} 100% { transform: rotate(-45deg) translateX(100%); opacity: 0;} }
+        .eye-icon { font-size: 6rem; transition: 1s; animation: eyeBlink 3s infinite; } @keyframes eyeBlink { 0%, 100% { filter: brightness(1); color: var(--text-white); } 50% { filter: brightness(10) drop-shadow(0 0 50px white); color: #fff; } }
+        .sound-waves { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 100px; height: 100px; } .s-wave { position: absolute; border: 4px solid var(--alert-red); border-radius: 50%; opacity: 0; box-shadow: 0 0 20px var(--alert-red);} .slide.active .sw1 { animation: soundRipple 2s infinite; } .slide.active .sw2 { animation: soundRipple 2s 0.5s infinite; } .slide.active .sw3 { animation: soundRipple 2s 1s infinite; } @keyframes soundRipple { 0% { width: 50px; height: 50px; opacity: 1; top: 25px; left: 25px;} 100% { width: 350px; height: 350px; opacity: 0; top: -125px; left: -125px; border-width: 1px;} }
+        #discol-warning-btn { background: var(--alert-red); color: white; border: none; padding: 15px 30px; font-size: 1.5rem; font-family: 'Orbitron', sans-serif; cursor: pointer; border-radius: 15px; animation: pulseRed 1s infinite alternate; margin: 30px auto; display: block; box-shadow: 0 0 20px var(--alert-red); position: relative; z-index: 50;}
+        .alert-overlay { position: absolute; top:0; left:0; width:100%; height:100%; background: rgba(255, 0, 0, 0.3); z-index: 40; opacity: 0; pointer-events: none; display: flex; justify-content: center; align-items: center; flex-direction: column; backdrop-filter: blur(5px);}
+        .slide.triggered .alert-overlay { animation: alertFlash 0.5s infinite alternate; opacity: 1; pointer-events: all;}
+        .big-x { font-size: 18rem; color: var(--alert-red); opacity: 0; transform: scale(0.1); text-shadow: 0 0 80px var(--alert-red); }
+        .slide.triggered .big-x { animation: xPop 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) forwards 0.5s; }
+        .final-warning-text { font-size: 3rem; font-weight: 900; color: #fff; background: var(--alert-red); padding: 30px 50px; border-radius: 20px; opacity: 0; transform: translateY(100px); text-align: center; box-shadow: 0 0 80px var(--alert-red); border: 4px solid white;}
+        .slide.triggered .final-warning-text { animation: textUp 0.8s cubic-bezier(0.25, 0.8, 0.25, 1) forwards 1.5s; }
+        @keyframes xPop { 100% { opacity: 1; transform: scale(1) rotate(720deg); } } @keyframes textUp { 100% { opacity: 1; transform: translateY(0); } }
+        /* P17 Flip */
+        .flip-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 25px; margin-top: 30px; perspective: 1000px; } .flip-card { background-color: transparent; width: 100%; height: 250px; perspective: 1000px; cursor: pointer; } .flip-card-inner { position: relative; width: 100%; height: 100%; text-align: center; transition: transform 0.6s; transform-style: preserve-3d; } .flip-card.flipped .flip-card-inner { transform: rotateY(180deg); } .flip-card-front, .flip-card-back { position: absolute; width: 100%; height: 100%; -webkit-backface-visibility: hidden; backface-visibility: hidden; border-radius: 15px; padding: 15px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; align-items: center; border: 2px solid var(--neon-blue); background: rgba(0,0,0,0.5); } .flip-card-front { color: var(--text-white); }
+        .slide.active .flip-card-front { animation: neonBlink 3s infinite; } .slide.active .flip-card:nth-child(2) .flip-card-front { animation-delay: 1s; } .slide.active .flip-card:nth-child(3) .flip-card-front { animation-delay: 2s; } @keyframes neonBlink { 0%, 100% { border-color: var(--neon-blue); box-shadow: none; filter: brightness(0.8); } 50% { border-color: var(--neon-cyan); box-shadow: 0 0 25px var(--neon-cyan); filter: brightness(1.2); } }
+        .flip-card-back { background: var(--mid-blue); color: var(--text-white); transform: rotateY(180deg); border-color: var(--neon-cyan); overflow-y: auto; padding: 10px;} .flip-card-front span { font-size: 2.5rem; display: block; margin-bottom: 10px; } .flip-card-front h3 { font-size: 1.5rem; margin: 5px 0; } .flip-card-back h3 { margin: 10px 0; font-size: 1.3rem; } .flip-card-back ul { text-align: left; padding-left: 20px; font-size: 0.9rem; } .flip-card-back li { margin-bottom: 8px; }
+        #reflect-btn { background: transparent; border: 3px solid var(--neon-purple); color: var(--neon-purple); padding: 15px 40px; font-size: 1.5rem; border-radius: 30px; cursor: pointer; margin: 50px auto; display: block; transition: 0.5s; box-shadow: 0 0 20px var(--neon-purple);} #reflect-answers { opacity: 0; pointer-events: none; transition: 1s ease; transform: translateY(30px); margin-top: 30px;} .slide.triggered #reflect-answers { opacity: 1; pointer-events: all; transform: translateY(0); } #slide-conclusion h2 { font-size: 3.5rem; border: none; text-align: center; width: 100%; background: linear-gradient(90deg, var(--neon-cyan), var(--neon-purple), var(--neon-blue), var(--neon-cyan)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; animation: cosmicFlow 15s linear infinite; background-size: 300% 100%; letter-spacing: 5px; text-shadow: 0 0 40px rgba(0, 255, 234, 0.4);} @keyframes cosmicFlow { 0% { background-position: 0% 0%; } 100% { background-position: 100% 0%; } } .final-thought { text-align: center; font-size: 1.5rem; color: #c0caff; margin-top: 30px; opacity: 0; line-height: 1.8; text-shadow: 0 0 10px var(--neon-blue);} .slide.active .final-thought { animation: fadeIn 2s 1s forwards; } @keyframes fadeIn { 100% { opacity: 1; } }
+    </style>
+</head>
+<body>
+
+    <div class="bubble-rush" id="bubbleRush"></div><div class="waves-container"><div class="wave" id="wave1"></div><div class="wave" id="wave2"></div></div><div class="particles" id="particleContainer"></div>
+
+    <div class="slide-container">
+        
+        <div class="slide active" id="slide-title">
+            <div style="text-align: center;">
+                <div style="font-size: 5rem; margin-bottom: 20px; text-shadow: 0 0 30px var(--neon-cyan); animation: floatUp 3s infinite alternate;">⬇</div>
+                <p style="letter-spacing: 3px; color: var(--neon-blue); font-size: 1.3rem; margin-bottom: 10px;">21世紀最嚴峻海洋議題</p>
+                <h1>深海採礦</h1>
+                <h2 style="font-size: 1.8rem; border:none; color: var(--text-white); line-height: 1.4;">潛入綠色能源與藍色生態的博弈戰場</h2>
+                <div style="margin-top: 50px; border-top: 2px solid rgba(0,255,234,0.3); padding-top: 25px; display: inline-block;">
+                    <p style="font-size: 1.2rem;">報告人：U11117047 學材四 郭家妮</p>
+                    <p style="font-size: 1rem; color: rgba(255,255,255,0.7);">2025.12.24</p>
+                </div>
+            </div>
+            <span class="page-number">01</span>
+        </div>
+
+        <div class="slide deep-in" id="slide-map">
+            <h2>本次航行圖 (Index)</h2>
+            <p style="color: var(--neon-blue); margin-bottom: 30px; font-size: 1.2rem;">已潛入深海，準備開始探索</p>
+            <ul>
+                <li>啟航點：資源匱乏的焦慮 (研究背景)</li>
+                <li>潛航載具：未知的開採科技</li>
+                <li>深海危機：無法逆轉的環境衝擊</li>
+                <li>領海爭議：國際法規與治理困境</li>
+                <li>航程終點：科技與生態的平衡結論</li>
+            </ul>
+            <span class="page-number">02</span>
+        </div>
+
+        <div class="slide">
+            <h2>1. 研究背景：地表資源的焦慮</h2>
+            <p style="margin-bottom: 20px;">全球能源轉型，電動車電池需求爆發，導致關鍵金屬告急：</p>
+            <div class="resource-container">
+                <div class="resource-circle"><span class="symbol">Ni</span><span class="name">鎳 Nickel</span></div>
+                <div class="resource-circle"><span class="symbol">Co</span><span class="name">鈷 Cobalt</span></div>
+                <div class="resource-circle"><span class="symbol">Mn</span><span class="name">錳 Manganese</span></div>
+            </div>
+            <p style="text-align: center; margin-top: 30px; color: var(--alert-red); font-weight: bold;">陸地礦產即將耗盡！</p>
+            <span class="page-number">03</span>
+        </div>
+
+        <div class="slide">
+            <h2 style="border:none; text-align: center; width:100%; margin-bottom: 10px;">深海的三大黃金寶藏箱</h2>
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 20px;">
+                <div style="text-align: center; padding: 20px; border: 2px solid var(--neon-gold); border-radius: 15px; background: rgba(0,0,0,0.3);">
+                    <div style="font-size: 3rem; margin-bottom: 10px;">🥔</div>
+                    <h3 style="font-size: 1.2rem; color: var(--neon-gold);">多金屬結核</h3>
+                    <p style="font-size: 0.9rem;">深海馬鈴薯<br>含鎳、鈷、錳</p>
+                </div>
+                <div style="text-align: center; padding: 20px; border: 2px solid var(--neon-gold); border-radius: 15px; background: rgba(0,0,0,0.3);">
+                    <div style="font-size: 3rem; margin-bottom: 10px;">⛰️</div>
+                    <h3 style="font-size: 1.2rem; color: var(--neon-gold);">富鈷結殼</h3>
+                    <p style="font-size: 0.9rem;">海山岩石硬殼<br>富含鈷金屬</p>
+                </div>
+                <div style="text-align: center; padding: 20px; border: 2px solid var(--neon-gold); border-radius: 15px; background: rgba(0,0,0,0.3);">
+                    <div style="font-size: 3rem; margin-bottom: 10px;">🌋</div>
+                    <h3 style="font-size: 1.2rem; color: var(--neon-gold);">多金屬硫化物</h3>
+                    <p style="font-size: 0.9rem;">熱液噴口黑煙囪<br>富含銅、鋅、金</p>
+                </div>
+            </div>
+            <span class="page-number">04</span>
+        </div>
+
+        <div class="slide" style="background: transparent; border: none; box-shadow: none;">
+             <div class="newspaper-paper">
+                 <div style="flex: 2;">
+                    <div class="news-header">
+                        <div class="news-brand">THE DEEP SEA TIMES</div>
+                        <div class="news-dateline">VOL. 1 | PACIFIC OCEAN, CCZ | 2025 EDITION</div>
+                    </div>
+                    <div class="news-headline">EXTRA! GOLD RUSH IN THE DARK</div>
+                    <div class="news-body">
+                        <p><strong>(太平洋訊)</strong> 科學家在夏威夷與墨西哥之間的克拉里昂-克利珀頓斷裂帶(CCZ)發現驚人財富。該區域位於水下4,000公尺，蘊藏的金屬量估計超過陸地總和。</p>
+                        <p>目前各國已將該海域劃分為多個探勘區塊，宛如19世紀的淘金熱再現。然而，環保團體警告，這可能是一場不可逆的生態災難。</p>
+                    </div>
+                 </div>
+                 <div style="flex: 1; display: flex; flex-direction: column; gap: 10px;">
+                     <div class="img-placeholder" style="background-image: url('https://img.natgeomedia.com/userfiles/sm/sm1920_images_A1/15442/2022080283837953.jpg');"></div>
+                     <div class="img-placeholder" style="background-image: url('https://q6.itc.cn/images01/20240728/e342370d39534eecbb18caf7fb48d8d7.jpeg');"></div>
+                 </div>
+             </div>
+            <span class="page-number" style="color: rgba(255,255,255,0.5);">05</span>
+        </div>
+
+        <div class="slide">
+            <h2>2. 深海採礦關鍵科技：極限挑戰</h2>
+            <p style="color: var(--neon-blue); margin-bottom: 20px; font-size: 1.2rem;">挑戰一：相當於指尖承受一頭大象的壓力</p>
+            <div class="elephant-container">
+                <div class="elephant">🐘</div>
+                <div class="finger">✋</div>
+            </div>
+            <div class="pressure-info">
+                 <div class="pressure-box"><strong>深度：4000-6000m</strong><br>水壓約 500 atm</div>
+                 <div class="pressure-box"><strong>設備挑戰</strong><br>電子儀器需油浸封裝，防止壓爆</div>
+            </div>
+            <span class="page-number">06</span>
+        </div>
+
+        <div class="slide">
+            <h2>海底集礦機：陷入泥淖的危機</h2>
+            <p style="font-size: 1.2rem;">挑戰二：海底泥巴極度鬆軟，機器如何行走？</p>
+            <div class="sinking-container">
+                <div class="sea-water"></div>
+                <div class="sea-mud"></div>
+                <div class="mining-machine">🚜</div>
+            </div>
+            <div class="mud-info">
+                <strong>深海黏土 (Pelagic Clay) 特性：</strong><br>
+                像優格一樣的半流體，機器若過重會直接沉入海床無法回收。
+            </div>
+            <span class="page-number">07</span>
+        </div>
+
+        <div class="slide">
+            <h2>揚礦系統：脆弱的生命線</h2>
+            <div style="display: flex; height: 60%; gap: 30px; margin-top: 20px;">
+                <div style="flex: 1;">
+                    <ul>
+                        <li><strong>5公里垂直管線：</strong><br><span class="detail-text">需承受自身數百噸的巨大重量。</span></li>
+                        <li><strong>渦激振動 (VIV)：</strong><br><span class="detail-text">強勁洋流導致管線劇烈晃動。</span></li>
+                        <li><strong>堵塞風險：</strong><br><span class="detail-text">礦石顆粒若卡住，維修極其困難。</span></li>
+                        <li style="color: var(--alert-red);">一旦斷裂即是災難</li>
+                    </ul>
+                </div>
+                <div style="flex: 1; position: relative;">
+                     <div class="riser-container-v1">
+                        <div class="riser-pipe-v1">
+                            <div class="pipe-flow-v1"></div>
+                            <div class="rocks-v1 r1">🪨</div><div class="rocks-v1 r2">🪨</div><div class="rocks-v1 r3">🪨</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <span class="page-number">08</span>
+        </div>
+
+        <div class="slide">
+            <h2>水面支援船：環境爭議焦點</h2>
+            <div class="ship-layout-new">
+                <div class="ship-top-new">
+                    <div class="ship-icon-new">🚢</div>
+                </div>
+                <div class="ship-bottom-new">
+                    <h3 style="color: var(--alert-red);">核心問題：尾水排放 (Dewatering Plume)</h3>
+                    <ul style="margin-top: 20px;">
+                        <li style="font-size: 1.1rem; margin-bottom: 10px;">接收礦石後，需將海水與泥沙分離。</li>
+                        <li style="font-size: 1.1rem; margin-bottom: 10px;">這些低溫、高混濁度的「髒水」要排回哪裡？</li>
+                        <li style="font-size: 1.1rem; margin-bottom: 10px; color: var(--neon-blue);">排回表層：影響浮游生物與漁業。</li>
+                        <li style="font-size: 1.1rem; margin-bottom: 10px; color: var(--neon-purple);">排回中層：影響垂直遷徙的生物。</li>
+                    </ul>
+                </div>
+            </div>
+            <span class="page-number">09</span>
+        </div>
+
+        <div class="slide">
+            <div class="fragile-bg"></div>
+            <div class="broken-heart">💔</div>
+            <h2>3. 潛在的環境衝擊：極度脆弱</h2>
+            <ul style="margin-top: 30px;">
+                <li><strong>生態系極度穩定：</strong><br><span class="detail-text">深海環境千萬年未變，生物演化出極慢的代謝率。</span></li>
+                <li><strong>低恢復力 (Low Resilience)：</strong><br><span class="detail-text">一旦破壞，需數千年甚至萬年才能復原。</span></li>
+                <li><strong>高特有種 (High Endemism)：</strong><br><span class="detail-text">90% 的深海物種人類尚未命名，且只分布在特定區域。</span></li>
+            </ul>
+            <span class="page-number">10</span>
+        </div>
+        
+        <div class="slide">
+            <h2>最大威脅：沉積物羽流</h2>
+            <div style="display: flex; gap: 30px; align-items: center; margin-top: 20px;">
+                <div style="flex: 1;"><ul><li>人造沙塵暴</li><li>擴散數百公里</li><li>生物窒息死亡</li></ul></div>
+                <div style="flex: 1;">
+                    <div class="img-placeholder" style="background-image: url('https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTY1Jdj3-MYgoBklB28eq_k6ttkXw-RCBgMuA&s'); border-color: #c78f5a; box-shadow: 0 0 30px rgba(199, 143, 90, 0.3);"></div>
+                </div>
+            </div>
+            <span class="page-number">11</span>
+        </div>
+
+        <div class="slide">
+            <h2>光害與噪音的衝擊</h2>
+            <div class="sensor-container">
+                <div class="sensor-box">
+                    <div class="light-beam"></div><div class="eye-icon">👁️</div>
+                    <h3>光害入侵</h3>
+                    <p class="detail-text">深海生物多依賴微弱的生物發光溝通。強光會導致牠們永久失明，並破壞獵食機制。</p>
+                </div>
+                <div class="sensor-box">
+                    <div class="sound-waves"><div class="s-wave sw1"></div><div class="s-wave sw2"></div><div class="s-wave sw3"></div><div style="font-size: 5rem; position: relative; z-index: 2;">🔊</div></div>
+                    <h3 style="margin-top: 60px;">噪音干擾</h3>
+                    <p class="detail-text">採礦噪音會透過「SOFAR 通道」傳遞數千公里，嚴重干擾鯨豚的通訊與導航。</p>
+                </div>
+            </div>
+            <span class="page-number">12</span>
+        </div>
+
+        <div class="slide">
+            <h2>棲息地的永久喪失</h2>
+            <div style="display: flex; gap: 30px; align-items: center; margin-top: 20px;">
+                 <div style="flex: 1;">
+                    <div class="img-placeholder" style="background-image: url('https://www.mbari.org/wp-content/uploads/Vampyroteuthis_infernalis_T0682_01_1800.jpg'); border-color: var(--neon-purple); box-shadow: 0 0 30px rgba(189, 0, 255, 0.3);"></div>
+                 </div>
+                <div style="flex: 1;">
+                    <ul>
+                        <li><strong>結核即家園：</strong><br><span class="detail-text">許多生物(如海綿)需附著在硬質結核上生長。</span></li>
+                        <li><strong>幽靈章魚 (Casper)：</strong><br><span class="detail-text">將卵產在結核上的海綿莖上，孵化需數年。</span></li>
+                        <li><strong>不可再生：</strong><br><span class="detail-text">結核生長數百萬年，移除=永久毀滅棲地。</span></li>
+                    </ul>
+                </div>
+            </div>
+            <span class="page-number">13</span>
+        </div>
+        
+        <div class="slide" id="slide-discol">
+            <h2>歷史警示：DISCOL 實驗 (1989)</h2>
+            <p style="font-size: 1.2rem; text-align: center;">30年前的犁痕依然清晰...</p>
+            <button id="discol-warning-btn" onclick="triggerWarning(this)">點擊查看警告 ⚠️</button>
+            <div class="alert-overlay"><div class="big-x">❌</div><div class="final-warning-text">警告：深海幾乎沒有<br>自我修復的能力！</div></div>
+            <span class="page-number">14</span>
+        </div>
+
+        <div class="slide">
+            <h2>4. 國際法規：治理的兩難</h2>
+            <p style="text-align: center;">國際海底管理局 (ISA) 的困境</p>
+            <div class="scale-container-v1">
+                <div class="scale-structure">
+                    <div class="scale-pole"></div>
+                    <div class="scale-beam">
+                        <div class="string-left"><div class="pan pan-l"><div class="item">💰</div></div></div>
+                        <div class="string-right"><div class="pan pan-r"><div class="item">🌿</div></div></div>
+                    </div>
+                </div>
+            </div>
+            <p style="text-align: center; color: var(--neon-blue);">發執照獲利 vs 環境保護</p>
+            <span class="page-number">15</span>
+        </div>
+        
+        <div class="slide">
+             <h2>法規僵局與時間壓力</h2>
+             <div style="display: flex; gap: 40px; margin-top: 30px; align-items: center;">
+                 <div style="font-size: 8rem; filter: drop-shadow(0 0 20px var(--alert-red));">⏳</div>
+                 <div>
+                     <h3 style="color: var(--alert-red); font-size: 2rem;">2023「兩年條款」衝擊</h3>
+                     <ul style="margin-top: 20px;">
+                         <li style="font-size: 1.1rem;"><strong>Mining Code 缺席：</strong>法規談判未定。</li>
+                         <li style="font-size: 1.1rem;"><strong>法律真空風險：</strong>被迫受理開採申請。</li>
+                     </ul>
+                 </div>
+             </div>
+             <span class="page-number">16</span>
+        </div>
+        
+        <div class="slide">
+            <h2>國際社會立場分歧 (點擊查看)</h2>
+            <div class="flip-grid">
+                <div class="flip-card" onclick="this.classList.toggle('flipped')">
+                    <div class="flip-card-inner">
+                        <div class="flip-card-front" style="border-color: var(--neon-gold);"><span>🇨🇰 🇳🇷</span><h3>支持方</h3>(諾魯, 庫克)</div>
+                        <div class="flip-card-back" style="border-color: var(--neon-gold);">
+                            <h3>支持方論點</h3>
+                            <ul><li>經濟發展急需資金。</li><li>氣候變遷受害國。</li><li>深海比陸地環保。</li></ul>
+                        </div>
+                    </div>
+                </div>
+                <div class="flip-card" onclick="this.classList.toggle('flipped')">
+                    <div class="flip-card-inner">
+                        <div class="flip-card-front" style="border-color: var(--alert-red);"><span>🇫🇷 🇩🇪</span><h3>反對方</h3>(法, 德, 紐西蘭)</div>
+                        <div class="flip-card-back" style="border-color: var(--alert-red);">
+                            <h3>反對方論點</h3>
+                            <ul><li>環境風險不可逆。</li><li>呼籲「暫停」。</li><li>科學數據不足。</li></ul>
+                        </div>
+                    </div>
+                </div>
+                <div class="flip-card" onclick="this.classList.toggle('flipped')">
+                    <div class="flip-card-inner">
+                        <div class="flip-card-front" style="border-color: var(--neon-purple);"><span>企業</span><h3>企業承諾</h3>(Google, BMW)</div>
+                        <div class="flip-card-back" style="border-color: var(--neon-purple);">
+                            <h3>企業論點</h3>
+                            <ul><li>承諾不使用。</li><li>擔憂品牌形象。</li><li>支持回收技術。</li></ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <span class="page-number">17</span>
+        </div>
+
+        <div class="slide" id="slide-reflection">
+            <h2>反思：深海採礦是唯一的路嗎？</h2>
+            <button id="reflect-btn" onclick="triggerReflection(this)">點擊此處進行反思 🤔</button>
+            <div id="reflect-answers">
+                <ul><li>電池技術革新 (LFP)</li><li>循環經濟與回收</li></ul>
+                <p style="text-align: center; color: var(--neon-cyan); margin-top: 30px;">也許，答案不在深海，而在我們手中。</p>
+            </div>
+            <span class="page-number">18</span>
+        </div>
+
+        <div class="slide" id="slide-conclusion">
+            <h2>結論：科技與生態的平衡</h2>
+            <div class="final-thought">
+                我們對深海的了解少於火星。<br>
+                綠色能源不應建立在破壞藍色海洋之上。<br><br>
+                <strong style="color: var(--neon-cyan); font-size: 2rem;">審慎原則 (Precautionary Principle)</strong>
+            </div>
+            <span class="page-number">19</span>
+        </div>
+        
+        <div class="slide">
+             <h2>參考資料來源</h2>
+             <ul><li>ISA Reports</li><li>Nature Geoscience</li><li>BBC / NatGeo</li><li>UNEP Reports</li></ul>
+             <span class="page-number">20</span>
+        </div>
+
+        <div class="slide">
+            <h2>6. 心得與回饋</h2>
+            <div style="font-size: 1.1rem; line-height: 1.8; text-align: justify; background: rgba(0,0,0,0.3); padding: 30px; border-radius: 15px;">
+                <p>在做這份報告之前，我對海洋的印象主要停留在污染或漁業資源。但透過這次研究，我才發現深海正上演著一場科技與生態的博弈。</p>
+                <p>讓我印象最深刻的是，人類為了地表上的『綠色能源』，竟可能要以破壞水下的『藍色生態』為代價，這是個諷刺的兩難。</p>
+                <p>在我們對深海了解甚少的情況下，貿然開採是非常危險的。科技應該是用來與自然共存，而不是再一次的征服。</p>
+            </div>
+            <span class="page-number">21</span>
+        </div>
+
+    </div>
+
+    <div style="position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); display: flex; gap: 20px; z-index: 200;">
+        <button onclick="prevSlide()" style="background: rgba(0,255,234,0.2); border: 1px solid var(--neon-cyan); color: var(--neon-cyan); padding: 10px 20px; border-radius: 20px; cursor: pointer;">Prev</button>
+        <button onclick="nextSlide()" style="background: var(--neon-cyan); border: none; color: #000; padding: 10px 20px; border-radius: 20px; cursor: pointer; font-weight: bold;">Next</button>
+    </div>
+
+    <script>
+        const particleContainer = document.getElementById('particleContainer');
+        for(let i=0; i<60; i++) {
+            const p = document.createElement('div'); p.className = 'particle';
+            p.style.width = Math.random() * 5 + 'px'; p.style.height = p.style.width;
+            p.style.left = Math.random() * 100 + '%'; p.style.color = '#fff';
+            p.style.animationDuration = (Math.random() * 10 + 10) + 's'; p.style.animationDelay = Math.random() * 10 + 's';
+            particleContainer.appendChild(p);
+        }
+        const bubbleRush = document.getElementById('bubbleRush');
+        for(let i=0; i<50; i++) {
+            const b = document.createElement('div'); b.className = 'p-bubble';
+            b.style.width = Math.random() * 10 + 5 + 'px'; b.style.height = b.style.width;
+            b.style.left = Math.random() * 100 + '%'; b.style.animationDuration = (Math.random() * 0.5 + 0.5) + 's'; b.style.animationDelay = Math.random() * 0.5 + 's';
+            bubbleRush.appendChild(b);
+        }
+        let currentSlide = 0; const slides = document.querySelectorAll('.slide'); const body = document.body;
+        function showSlide(index, direction) {
+            if (currentSlide === 0 && index === 1 && direction === 'next') {
+                slides[0].classList.add('surface-out'); slides[1].classList.add('deep-in'); body.classList.add('deep-sea'); bubbleRush.classList.add('active');
+                setTimeout(() => { slides.forEach(s => s.classList.remove('active', 'surface-out')); slides[1].classList.add('active'); bubbleRush.classList.remove('active'); }, 1000);
+            } else {
+                slides.forEach(s => { s.classList.remove('active', 'deep-in', 'surface-out'); s.style.transform = ''; });
+                slides[index].classList.add('active');
+            }
+            currentSlide = index;
+        }
+        function nextSlide() { if (currentSlide < slides.length - 1) showSlide(currentSlide + 1, 'next'); }
+        function prevSlide() { if (currentSlide > 0) showSlide(currentSlide - 1, 'prev'); }
+        document.addEventListener('keydown', (e) => { if(e.key === "ArrowRight") nextSlide(); if(e.key === "ArrowLeft") prevSlide(); });
+        function triggerWarning(btn) { document.getElementById('slide-discol').classList.add('triggered'); btn.style.display = 'none'; }
+        function triggerReflection(btn) { document.getElementById('slide-reflection').classList.add('triggered'); btn.style.display = 'none'; }
+    </script>
+</body>
+</html>
